@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>Portfolio | Dashboard</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364d;--muted:#91a1b7;--text:#edf3fb;--green:#32c48d;--red:#ff6b75;--blue:#77a9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px max(20px,calc((100vw - 1180px)/2));border-bottom:1px solid var(--line);background:#0e1828}
+.brand{font-weight:750;letter-spacing:.04em}.brand span{color:var(--green)}.status{font-size:12px;color:var(--muted)}
+main{max-width:1180px;margin:26px auto;padding:0 20px}.top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:16px;margin:0 0 16px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+button.primary{background:var(--green);color:#062217;border-color:var(--green)}button:hover{filter:brightness(1.08)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kpi .label{font-size:12px;color:var(--muted)}.kpi .value{font-size:26px;font-weight:750;margin:7px 0 2px;letter-spacing:-.03em}.positive{color:var(--green)}.negative{color:var(--red)}
+.layout{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-top:14px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:650;padding:10px 8px;border-bottom:1px solid var(--line)}td{padding:13px 8px;border-bottom:1px solid #202f43}tr:last-child td{border-bottom:0}.right{text-align:right}.asset{font-weight:650}.ticker{font-size:11px;color:var(--muted);margin-top:2px}.empty{padding:28px 8px;text-align:center;color:var(--muted)}
+.bar{height:11px;background:#26364d;border-radius:20px;overflow:hidden;display:flex;margin:14px 0}.bar span{height:100%}.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.actions{display:flex;gap:7px}.actions button{padding:6px 9px;font-size:12px}
+input,select{width:100%;background:#0d1726;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:11px;font:inherit}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.modal.open{display:flex}.dialog{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-height:90vh;overflow:auto}.dialoghead{display:flex;justify-content:space-between;align-items:center}.close{font-size:20px;background:none;border:0;padding:2px 8px}.notice{border:1px solid #80672e;background:#2c2618;color:#f2d89a;border-radius:10px;padding:12px;font-size:12px;margin-top:14px}.footer{margin:18px 0 35px;color:var(--muted);font-size:11px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
+@media(max-width:520px){header{padding:16px}.grid{gap:9px}.card{padding:14px}.kpi .value{font-size:21px}main{padding:0 12px;margin:18px auto}.top{align-items:start}table{font-size:12px}th,td{padding:10px 5px}.hide-mobile{display:none}.formgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">MY<span>PORTFOLIO</span></div><div class="status" id="syncStatus">Modalità locale · da configurare</div></header>
+<main>
+ <div class="top"><div><h1>Le mie holding</h1><div class="muted small" id="updated">Portafoglio personale · nessuna posizione caricata</div></div><div class="toolbar"><button id="settingsBtn">⚙ Impostazioni</button><button class="primary" id="addBtn">＋ Aggiungi posizione</button></div></div>
+ <section class="grid">
+  <div class="card kpi"><div class="label">CONTROVALORE</div><div class="value" id="total">—</div><div class="small">Valore di mercato</div></div>
+  <div class="card kpi"><div class="label">CAPITALE INVESTITO</div><div class="value" id="invested">—</div><div class="small">Costo medio × quantità</div></div>
+  <div class="card kpi"><div class="label">RISULTATO TOTALE</div><div class="value" id="pnl">—</div><div class="small" id="pnlPct">Plus/minusvalenza non realizzata</div></div>
+  <div class="card kpi"><div class="label">VARIAZIONE GIORNALIERA</div><div class="value" id="day">—</div><div class="small">In base alle quotazioni disponibili</div></div>
+ </section>
+ <section class="layout">
+  <div class="card"><div class="top"><h2>Posizioni</h2><button id="refreshBtn">↻ Aggiorna prezzi</button></div>
+   <div style="overflow-x:auto"><table><thead><tr><th>Strumento</th><th class="right">Quantità</th><th class="right">Prezzo</th><th class="right">Valore</th><th class="right">P/L</th><th></th></tr></thead><tbody id="holdings"><tr><td colspan="6" class="empty">Nessuna posizione. Aggiungi il primo strumento.</td></tr></tbody></table></div>
+   <div class="small" style="margin-top:10px">Prezzi automatici tramite Finnhub, quando configurato. La valuta base è EUR.</div>
+  </div>
+  <div class="card"><h2>Allocazione per tipologia</h2><div class="bar" id="allocationBar"></div><div class="legend" id="allocationLegend"><span class="muted">I dati appariranno dopo aver inserito le posizioni.</span></div>
+   <div class="notice">Questa è una prima versione operativa. I valori iniziali sono vuoti: non vengono inventati prezzi o rendimenti. Le quotazioni possono essere ritardate e dipendono dal piano del provider.</div>
+  </div>
+ </section>
+ <div class="footer">Dashboard personale non collegata ai broker. Verifica sempre le quotazioni prima di effettuare operazioni. I dati inseriti sono tuoi e non vengono inviati a terzi, salvo la sincronizzazione cloud e le richieste di prezzo configurate.</div>
+</main>
+<div class="modal" id="positionModal"><div class="dialog"><div class="dialoghead"><h2 id="positionTitle">Aggiungi posizione</h2><button class="close" data-close="positionModal">×</button></div>
+ <form id="positionForm"><input type="hidden" id="editId"><div class="formgrid">
+ <div><label>Nome strumento</label><input id="name" required placeholder="es. Vanguard FTSE All-World"></div>
+ <div><label>Ticker / simbolo provider</label><input id="symbol" required placeholder="es. VWCE.DE"></div>
+ <div><label>Tipologia</label><select id="type"><option>ETF</option><option>Azioni</option><option>Obbligazioni</option><option>Fondo</option><option>Cripto</option><option>Liquidità</option><option>Altro</option></select></div>
+ <div><label>Valuta</label><select id="currency"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></div>
+ <div><label>Quantità</label><input id="quantity" type="number" step="any" min="0" required placeholder="es. 10"></div>
+ <div><label>Prezzo medio di carico</label><input id="cost" type="number" step="any" min="0" required placeholder="es. 105.50"></div>
+ </div><div class="toolbar" style="justify-content:flex-end;margin-top:18px"><button type="button" data-close="positionModal">Annulla</button><button class="primary" type="submit">Salva posizione</button></div></form></div></div>
+<div class="modal" id="settingsModal"><div class="dialog"><div class="dialoghead"><h2>Configurazione</h2><button class="close" data-close="settingsModal">×</button></div>
+ <p class="small">Per sincronizzare PC e iPhone, crea un progetto Supabase, inserisci URL e chiave pubblicabile e accedi con lo stesso account su entrambi i dispositivi. Per le quotazioni serve una chiave Finnhub.</p>
+ <label>Email account dashboard</label><input id="authEmail" type="email" placeholder="nome@email.it">
+ <label>Password</label><input id="authPassword" type="password" placeholder="Almeno 8 caratteri">
+ <div class="toolbar" style="margin-top:10px"><button id="signInBtn">Accedi</button><button id="signUpBtn">Crea account</button><button id="signOutBtn">Esci</button></div>
+ <p class="small" id="authStatus">Non autenticato</p>
+ <label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co">
+ <label>Supabase anon / publishable key</label><input id="sbKey" placeholder="eyJ...">
+ <label>Finnhub API key</label><input id="fhKey" placeholder="La tua chiave API">
+ <div class="notice">La chiave Finnhub inserita qui viene conservata nel browser. Per un uso personale va bene come prototipo, ma una versione definitiva dovrebbe passare da una funzione server per non esporre la chiave.</div>
+ <div class="toolbar" style="justify-content:space-between;margin-top:16px"><button id="exportBtn">Esporta backup JSON</button><button class="primary" id="saveSettings">Salva configurazione</button></div>
+ <p class="small" style="margin-top:14px">La sincronizzazione cloud richiede anche la creazione della tabella SQL e l'attivazione delle policy RLS riportate nel file README incluso.</p>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+let holdings=[], settings={url:'',key:'',finnhub:''}, supabaseClient=null, currentUser=null;
+const money=(n,c='EUR')=>new Intl.NumberFormat('it-IT',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
+const pct=n=>(n>=0?'+':'')+n.toFixed(2)+'%';
+const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());
+function load(){try{holdings=JSON.parse(localStorage.getItem('mp_holdings')||'[]');settings=JSON.parse(localStorage.getItem('mp_settings')||'{}');}catch(e){holdings=[];settings={};}
+$('sbUrl').value=settings.url||'';$('sbKey').value=settings.key||'';$('fhKey').value=settings.finnhub||'';render();connectCloud();}
+function persist(){localStorage.setItem('mp_holdings',JSON.stringify(holdings));if(supabaseClient)syncCloud();}
+function render(){
+ const total=holdings.reduce((s,h)=>s+h.quantity*(h.price??h.cost),0), invested=holdings.reduce((s,h)=>s+h.quantity*h.cost,0), pnl=total-invested, p=invested?pnl/invested*100:0;
+ $('total').textContent=money(total);$('invested').textContent=money(invested);$('pnl').textContent=(pnl>=0?'+':'')+money(pnl);$('pnl').className='value '+(pnl>=0?'positive':'negative');$('pnlPct').textContent=pct(p)+' sul capitale investito';
+ $('day').textContent='—';$('day').className='value';$('updated').textContent=holdings.length?holdings.length+' strumenti · valori indicativi':'Portafoglio personale · nessuna posizione caricata';
+ $('holdings').innerHTML=holdings.length?holdings.map(h=>{let v=h.quantity*(h.price??h.cost),gain=v-h.quantity*h.cost,pp=h.quantity*h.cost?gain/(h.quantity*h.cost)*100:0;return `<tr><td><div class="asset">${esc(h.name)}</div><div class="ticker">${esc(h.symbol)} · ${esc(h.type)}</div></td><td class="right">${fmt(h.quantity)}</td><td class="right">${h.price==null?'—':money(h.price,h.currency)}</td><td class="right">${money(v,h.currency)}</td><td class="right ${gain>=0?'positive':'negative'}">${pct(pp)}</td><td><div class="actions"><button data-edit="${h.id}">✎</button><button data-del="${h.id}">×</button></div></td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Nessuna posizione. Aggiungi il primo strumento.</td></tr>';
+ const types={};holdings.forEach(h=>types[h.type]=(types[h.type]||0)+h.quantity*(h.price??h.cost));const colors=['#77a9ff','#32c48d','#e7b65d','#c28cff','#ff7b83','#8b9bb1'];let sum=Object.values(types).reduce((a,b)=>a+b,0),i=0;
+ $('allocationBar').innerHTML=Object.entries(types).map(([k,v])=>`<span style="width:${sum?v/sum*100:0}%;background:${colors[i++%colors.length]}"></span>`).join('');
+ $('allocationLegend').innerHTML=Object.entries(types).map(([k,v],j)=>`<span><i class="dot" style="background:${colors[j%colors.length]}"></i>${esc(k)} · ${sum?(v/sum*100).toFixed(1):0}%</span>`).join('')||'<span class="muted">Nessuna posizione</span>';
+}
+function fmt(n){return new Intl.NumberFormat('it-IT',{maximumFractionDigits:5}).format(n)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}
+$('addBtn').onclick=()=>{ $('positionForm').reset();$('editId').value='';$('positionTitle').textContent='Aggiungi posizione';openModal('positionModal')};
+$('settingsBtn').onclick=()=>openModal('settingsModal');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+$('positionForm').onsubmit=e=>{e.preventDefault();let id=$('editId').value;let h={id:id||uid(),name:$('name').value.trim(),symbol:$('symbol').value.trim().toUpperCase(),type:$('type').value,currency:$('currency').value,quantity:Number($('quantity').value),cost:Number($('cost').value)};let old=holdings.find(x=>x.id===id);if(old&&old.price!=null)h.price=old.price;if(id)holdings=holdings.map(x=>x.id===id?h:x);else holdings.push(h);persist();render();closeModal('positionModal');};
+$('holdings').onclick=e=>{let del=e.target.dataset.del,edit=e.target.dataset.edit;if(del){holdings=holdings.filter(h=>h.id!==del);persist();render()}if(edit){let h=holdings.find(x=>x.id===edit);$('editId').value=h.id;['name','symbol','type','currency','quantity','cost'].forEach(k=>$(k).value=h[k]);$('positionTitle').textContent='Modifica posizione';openModal('positionModal')}};
+$('saveSettings').onclick=async()=>{settings={url:$('sbUrl').value.trim(),key:$('sbKey').value.trim(),finnhub:$('fhKey').value.trim()};localStorage.setItem('mp_settings',JSON.stringify(settings));await connectCloud();closeModal('settingsModal')};
+async function connectCloud(){supabaseClient=null;currentUser=null;if(!settings.url||!settings.key){$('syncStatus').textContent='Modalità locale · cloud non configurato';$('authStatus').textContent='Configura prima Supabase';return}try{if(!window.supabase){await new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}supabaseClient=window.supabase.createClient(settings.url,settings.key);let {data}=await supabaseClient.auth.getSession();currentUser=data.session?.user||null;supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;$('authStatus').textContent=currentUser?'Accesso effettuato: '+currentUser.email:'Non autenticato';$('syncStatus').textContent=currentUser?'☁ Account connesso':'Cloud configurato · accedi';if(currentUser)syncCloud(true)});$('authStatus').textContent=currentUser?'Accesso effettuato: '+currentUser.email:'Non autenticato';if(currentUser)await syncCloud(true);else $('syncStatus').textContent='Cloud configurato · accedi'}catch(e){$('syncStatus').textContent='Cloud non connesso · verifica configurazione';console.error(e)}}
+async function syncCloud(initial=false){if(!supabaseClient||!currentUser)return;try{let {data,error}=await supabaseClient.from('holdings').select('*').order('created_at');if(error)throw error;if(initial&&data&&data.length){holdings=data.map(({id,name,symbol,type,currency,quantity,cost,price})=>({id,name,symbol,type,currency,quantity:Number(quantity),cost:Number(cost),price:price==null?null:Number(price)}));localStorage.setItem('mp_holdings',JSON.stringify(holdings));render()}else{let rows=holdings.map(h=>({id:h.id,user_id:currentUser.id,name:h.name,symbol:h.symbol,type:h.type,currency:h.currency,quantity:h.quantity,cost:h.cost,price:h.price??null}));if(rows.length){let {error:up}=await supabaseClient.from('holdings').upsert(rows,{onConflict:'id'});if(up)throw up;}let ids=holdings.map(h=>h.id);let delQuery=supabaseClient.from('holdings').delete().eq('user_id',currentUser.id);if(ids.length)delQuery=delQuery.not('id','in','('+ids.map(x=>'\"'+x+'\"').join(',')+')');let {error:delError}=await delQuery;if(delError)throw delError;}$('syncStatus').textContent='☁ Sincronizzato · Supabase';}catch(e){$('syncStatus').textContent='Cloud: errore di configurazione';console.error(e)}}
+$('signInBtn').onclick=async()=>{if(!supabaseClient){alert('Configura e salva prima Supabase.');return}let {data,error}=await supabaseClient.auth.signInWithPassword({email:$('authEmail').value,password:$('authPassword').value});if(error){$('authStatus').textContent=error.message;return}currentUser=data.user;$('authStatus').textContent='Accesso effettuato: '+currentUser.email;await syncCloud(true)};
+$('signUpBtn').onclick=async()=>{if(!supabaseClient){alert('Configura e salva prima Supabase.');return}let {data,error}=await supabaseClient.auth.signUp({email:$('authEmail').value,password:$('authPassword').value});$('authStatus').textContent=error?error.message:(data.session?'Account creato e accesso effettuato':'Account creato: controlla la tua email per confermare');if(data.session){currentUser=data.user;await syncCloud(true)}};
+$('signOutBtn').onclick=async()=>{if(supabaseClient)await supabaseClient.auth.signOut();currentUser=null;$('authStatus').textContent='Disconnesso';$('syncStatus').textContent='Cloud configurato · accedi'};
+async function refreshPrices(){if(!settings.finnhub){alert('Inserisci prima la chiave Finnhub nelle Impostazioni.');return} $('refreshBtn').textContent='Aggiornamento…';let ok=0;for(let h of holdings){try{let r=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(h.symbol)}&token=${encodeURIComponent(settings.finnhub)}`);let d=await r.json();if(r.ok&&d.c>0){h.price=d.c;ok++}}catch(e){console.warn(e)}}persist();render();$('refreshBtn').textContent='↻ Aggiorna prezzi';$('updated').textContent=`Aggiornamento completato · ${ok}/${holdings.length} quotazioni ricevute · ${new Date().toLocaleTimeString('it-IT')}`}
+$('refreshBtn').onclick=refreshPrices;
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({holdings,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-portfolio-backup.json';a.click();URL.revokeObjectURL(a.href)};
+load();
+</script>
+</body></html>
